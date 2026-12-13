@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="only light">
+<title>Math Practice</title>
+<style>
+  *{box-sizing:border-box;font-family:"Times New Roman",Times,"Liberation Serif",serif}
+  html,body{margin:0;background:#fff;color:#000}
+  body{font-size:19px;line-height:1.4}
+  main{max-width:640px;margin:0 auto;padding:16px 16px 90px}
+  h1{font-size:34px;text-align:center;margin:8px 0 16px;border-bottom:3px double #000;padding-bottom:8px}
+  h2{font-size:22px;margin:0 0 10px}
+  fieldset{border:1px solid #000;margin:0 0 16px;padding:12px}
+  legend{font-weight:bold;padding:0 6px}
+  label{display:flex;gap:8px;align-items:center;padding:5px 0;cursor:pointer}
+  input[type=radio],input[type=checkbox]{accent-color:#000;width:18px;height:18px;margin:0;flex:none}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));column-gap:12px}
+  button{background:#fff;color:#000;border:1px solid #000;font-size:18px;padding:8px 14px;cursor:pointer;touch-action:manipulation}
+  button:active,button.on{background:#000;color:#fff}
+  button.big{width:100%;font-size:22px;padding:12px;background:#000;color:#fff}
+  input[type=number],input[type=text],textarea{border:1px solid #000;border-radius:0;background:#fff;color:#000;font-size:20px;padding:8px}
+  input[type=number]{width:90px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .bar{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #000;padding-bottom:8px;margin-bottom:16px;align-items:center;flex-wrap:wrap;font-size:17px}
+  #question{font-size:26px;text-align:center;min-height:110px;display:flex;align-items:center;justify-content:center;flex-direction:column;margin-bottom:12px}
+  #answer{width:100%;text-align:center;font-size:24px}
+  #keys{margin:8px 0;justify-content:center}
+  #keys button{min-width:44px;padding:6px 10px}
+  #feedback{margin-top:14px;border-top:1px solid #000;padding-top:10px;text-align:center}
+  .fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 3px;font-size:.85em;line-height:1.2}
+  .fr>span:first-child{border-bottom:1px solid #000;padding:0 4px}
+  .fr>span:last-child{padding:0 4px}
+  .hint{font-size:16px;font-style:italic}
+  .hide{display:none!important}
+  table{width:100%;border-collapse:collapse;margin-bottom:16px}
+  td,th{border:1px solid #000;padding:6px;text-align:left}
+  .miss{border-bottom:1px solid #000;padding:10px 0}
+  #boxBtn{position:fixed;right:12px;bottom:12px;background:#000;color:#fff;border:2px solid #fff;outline:1px solid #000;z-index:5}
+  #box{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:640px;height:58vh;background:#fff;border:2px solid #000;z-index:10;display:flex;flex-direction:column;padding:8px;gap:8px}
+  .pane{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+  #canvas{flex:1;min-height:0;width:100%;border:1px solid #000;touch-action:none;cursor:crosshair;background:#fff}
+  #typed{flex:1;min-height:0;width:100%;resize:none}
+  #preview{flex:1;min-height:0;overflow:auto;border:1px dashed #000;padding:8px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:24px;line-height:2.2}
+  #preview:empty::before{content:"Formatted view (try 91/91)";font-size:16px;font-style:italic}
+  #typeKeys{flex-wrap:nowrap;overflow-x:auto;flex:none;gap:4px}
+  #typeKeys button{flex:none;min-width:38px;padding:4px 8px}
+  #typed{flex-basis:0}
+  #pane-type #preview{flex:1.6;font-size:20px;line-height:2}
+  .ok{color:#067a1f}
+  .bad{color:#c00000}
+  #feedback.ok,#feedback.bad{border:3px solid currentColor;padding:10px}
+  #feedback.ok{background:#e8f6ea}
+  #feedback.bad{background:#fdeaea}
+  #feedback>strong{font-size:26px}
+  #answer.ok{border:3px solid #067a1f;background:#e8f6ea;color:#067a1f}
+  #answer.bad{border:3px solid #c00000;background:#fdeaea;color:#c00000}
+  .why{border-top:1px dashed currentColor;margin-top:8px;padding-top:8px;text-align:left;color:#000}
+  #sheet{flex:1;overflow:auto;border:1px solid #000;padding:10px}
+  #sheet h3{margin:8px 0 4px;font-size:20px}
+  #sheet p{margin:2px 0}
+</style>
+</head>
+<body>
+<main>
+  <h1>Math Practice</h1>
+
+  <section id="setup">
+    <fieldset>
+      <legend>Type</legend>
+      <label><input type="radio" name="len" value="10" checked> 10 questions</label>
+      <label><input type="radio" name="len" value="endless"> Endless</label>
+    </fieldset>
+    <fieldset>
+      <legend>Topics (pick one or several)</legend>
+      <div class="row" style="margin-bottom:8px">
+        <button type="button" id="allBtn">Mix all</button>
+        <button type="button" id="noneBtn">Clear</button>
+      </div>
+      <div class="grid" id="topics"></div>
+    </fieldset>
+    <fieldset>
+      <legend>Time</legend>
+      <label><input type="radio" name="timer" value="off" checked> No time limit</label>
+      <label><input type="radio" name="timer" value="total"> Limit for whole session</label>
+      <div class="row"><input type="number" id="mins" min="1" max="600" value="10"> minutes</div>
+      <label><input type="radio" name="timer" value="each"> Limit for each question</label>
+      <div class="row"><input type="number" id="secs" min="5" max="3600" value="60"> seconds</div>
+    </fieldset>
+    <p id="setupMsg" class="hint"></p>
+    <button type="button" class="big" id="startBtn">Start</button>
+  </section>
+
+  <section id="quiz" class="hide">
+    <div class="bar">
+      <span id="count"></span><span id="score"></span><span id="clock"></span>
+      <button type="button" id="endBtn">End</button>
+    </div>
+    <div class="hint" id="topicName" style="text-align:center"></div>
+    <div id="question"></div>
+    <form id="form" autocomplete="off">
+      <input type="text" id="answer" inputmode="decimal" placeholder="Your answer" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <div class="row" id="keys"></div>
+      <div class="row" style="justify-content:center">
+        <button type="button" id="submitBtn">Check</button>
+        <button type="button" id="skipBtn">Skip</button>
+      </div>
+    </form>
+    <div id="feedback" class="hide"></div>
+  </section>
+
+  <section id="results" class="hide">
+    <h2>Results</h2>
+    <div id="summary"></div>
+    <button type="button" class="big" id="againBtn">New session</button>
+  </section>
+</main>
+
+<button type="button" id="boxBtn">Formula box</button>
+<div id="box" class="hide">
+  <div class="row">
+    <button type="button" data-pane="draw" class="on">Draw</button>
+    <button type="button" data-pane="type">Text</button>
+    <button type="button" data-pane="ref">Formulas</button>
+    <button type="button" id="closeBox" style="margin-left:auto">Close</button>
+  </div>
+  <div class="pane" id="pane-draw">
+    <canvas id="canvas"></canvas>
+    <div class="row">
+      <button type="button" id="penBtn" class="on">Pen</button>
+      <button type="button" id="eraseBtn">Eraser</button>
+      <button type="button" id="undoBtn">Undo</button>
+      <button type="button" id="clearDraw">Clear</button>
+    </div>
+  </div>
+  <div class="pane hide" id="pane-type">
+    <div class="row" id="typeKeys"></div>
+    <textarea id="typed" placeholder="Type your formulas and working here" spellcheck="false"></textarea>
+    <div id="preview"></div>
+    <div class="row"><button type="button" id="clearType">Clear</button></div>
+  </div>
+  <div class="pane hide" id="pane-ref"><div id="sheet"></div></div>
+</div>
+
+<script>
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = a => a[R(0, a.length - 1)];
+const NZ = (a, b) => { let n; do n = R(a, b); while (n === 0); return n; };
+const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a);
+const clean = n => Math.round(n * 1e6) / 1e6;
+const M = n => String(n).replace("-", "−");
+const P = n => n < 0 ? "(" + M(n) + ")" : String(n);
+const S = n => (n < 0 ? " − " : " + ") + Math.abs(n);
+const T = (c, v) => (c === 1 ? "" : c === -1 ? "−" : M(c)) + v;
+const ST = (c, v) => (c < 0 ? " − " : " + ") + (Math.abs(c) === 1 ? "" : Math.abs(c)) + v;
+const F = (a, b) => '<span class="fr"><span>' + a + '</span><span>' + b + '</span></span>';
+const red = (n, d) => { const g = gcd(n, d) || 1, s = d < 0 ? -1 : 1; return [s * n / g, s * d / g]; };
+const fracText = ([n, d]) => d === 1 ? M(n) : F(M(n), d);
+
+const num = (q, a, sol, extra) => Object.assign({ q, type: "num", a: clean(a), sol, show: M(clean(a)) }, extra);
+const frac = (q, n, d, sol) => { const a = red(n, d); return { q, type: "simp", a, sol, show: fracText(a), hint: "Fraction in lowest terms, like 3/4" }; };
+const ratio = (q, a, b, sol) => ({ q, type: "ratio", a: [a, b], sol, show: a + " : " + b, hint: "Simplest form, like 2:3" });
+const roots = (q, a, sol) => ({ q, type: "set", a, sol, show: "x = " + a.map(M).join(", "), hint: a.length > 1 ? "Give both values, separated by a comma" : "" });
+const pair = (q, x, y, sol) => ({ q, type: "pair", a: [x, y], sol, show: "x = " + M(x) + ", y = " + M(y), hint: "Type x, y (example: 2, -3)" });
+
+/* ---------- topics ---------- */
+/* W attaches the usual wrong answers: [value, kind of mistake, explanation] */
+const W = (item, ...m) => Object.assign(item, { m });
+const E = (item, t) => Object.assign(item, { t });
+/* digit-by-digit slips */
+const columns = (a, b, f) => { const x = String(a).split("").reverse(), y = String(b).split("").reverse(); let out = ""; for (let i = 0; i < Math.max(x.length, y.length); i++) out = f(+(x[i] || 0), +(y[i] || 0)) + out; return +out; };
+const SIGN = "Signs", ORDER = "Order of operations", OP = "Wrong operation", FRAC = "Fraction rules", PLACE = "Place value", RULE = "Formula mix-up", STEP = "Unfinished or extra step", SLIP = "Calculation slip", FORM = "Simplifying";
+
+const TOPICS = {
+  arithmetic: ["Arithmetic", [
+    () => { const a = R(12, 999), b = R(12, 999); return W(num(`${a} + ${b}`, a + b, `Add by place value: ${a + b}.`),
+      [columns(a, b, (x, y) => (x + y) % 10), PLACE, "You added each column but did not carry the 1."], [Math.abs(a - b), OP, "You subtracted instead of adding."]); },
+    () => { const a = R(20, 999), b = R(10, 999); return W(num(`${a} − ${b}`, a - b, a < b ? `${b} is bigger, so the answer is negative: −(${b} − ${a}) = ${M(a - b)}.` : `${a} − ${b} = ${a - b}.`),
+      [columns(a, b, (x, y) => Math.abs(x - y)), PLACE, "In each column you took the smaller digit from the bigger one instead of borrowing."], [a + b, OP, "You added instead of subtracting."]); },
+    () => { const a = R(6, 99), b = R(3, 19); return W(num(`${a} × ${b}`, a * b, `${a} × ${b} = ${a * b}.`),
+      [a + b, OP, "You added instead of multiplying."], [b > 9 ? a * (b % 10) + a : NaN, PLACE, `When multiplying by the tens digit of ${b}, you left out the zero (${a} × 10, not ${a} × 1).`], [a * (b - 1), SLIP, `You have one group of ${a} too few.`], [a * (b + 1), SLIP, `You have one group of ${a} too many.`]); },
+    () => { const b = R(3, 25), c = R(4, 40); return W(num(`${b * c} ÷ ${b}`, c, `${b} × ${c} = ${b * c}.`),
+      [b * c - b, OP, "You subtracted instead of dividing."], [b * c * b, OP, "You multiplied instead of dividing."]); },
+    () => { const a = R(2, 20), b = R(2, 9), c = R(2, 9); return W(num(`${a} + ${b} × ${c}`, a + b * c, `Multiply first: ${a} + ${b * c}.`),
+      [(a + b) * c, ORDER, `You worked left to right: (${a} + ${b}) × ${c}. Multiplication comes before addition.`], [a + b + c, OP, "You added the last number instead of multiplying."]); },
+    () => { const a = R(2, 9), b = R(2, 9), c = R(2, 9), d = R(1, a + b - 1); return W(num(`(${a} + ${b}) × ${c} − ${d}`, (a + b) * c - d, `Parentheses first: ${a + b} × ${c} − ${d}.`),
+      [a + b * c - d, ORDER, "You ignored the parentheses."], [(a + b) * (c - d), ORDER, `You did ${c} − ${d} before multiplying.`], [(a + b) * c, STEP, `You stopped before subtracting ${d}.`]); }
+  ]],
+  fractions: ["Fractions", [
+    () => { const b = R(2, 12), d = R(2, 12), a = R(1, b - 1), c = R(1, d - 1); return W(frac(`${F(a, b)} + ${F(c, d)}`, a * d + c * b, b * d, `Common denominator ${b * d}: ${F(a * d, b * d)} + ${F(c * b, b * d)}, then simplify.`),
+      [(a + c) / (b + d), FRAC, "You added the tops together and the bottoms together. Fractions need a common denominator first."], [(a + c) / (b * d), FRAC, "You found a common denominator but did not rescale the top numbers."], [a * c / (b * d), OP, "You multiplied the fractions instead of adding."]); },
+    () => { const b = R(2, 12), d = R(2, 12), a = R(1, b - 1), c = R(1, d - 1); return W(frac(`${F(a, b)} − ${F(c, d)}`, a * d - c * b, b * d, `Common denominator ${b * d}: ${F(a * d, b * d)} − ${F(c * b, b * d)}, then simplify.`),
+      [(a - c) / (b - d), FRAC, "You subtracted tops and bottoms separately. Use a common denominator."], [(a - c) / (b * d), FRAC, "You found a common denominator but did not rescale the top numbers."], [(a * d + c * b) / (b * d), OP, "You added instead of subtracting."]); },
+    () => { const b = R(2, 9), d = R(2, 9), a = R(1, 9), c = R(1, 9); return W(frac(`${F(a, b)} × ${F(c, d)}`, a * c, b * d, `Multiply tops and bottoms: ${F(a * c, b * d)}, then simplify.`),
+      [a * d / (b * c), FRAC, "You cross-multiplied, which is the rule for dividing."], [a / b + c / d, OP, "You added instead of multiplying."]); },
+    () => { const b = R(2, 9), d = R(2, 9), a = R(1, 9), c = R(1, 9); return W(frac(`${F(a, b)} ÷ ${F(c, d)}`, a * d, b * c, `Flip and multiply: ${F(a, b)} × ${F(d, c)}.`),
+      [a * c / (b * d), FRAC, "You multiplied straight across without flipping the second fraction."], [b * c / (a * d), FRAC, "You flipped the first fraction instead of the second."]); },
+    () => { let n, d; do { d = R(2, 9); n = R(1, d - 1); } while (gcd(n, d) !== 1); const k = R(2, 9); return W(frac(`Simplify ${F(n * k, d * k)}`, n, d, `Divide top and bottom by ${k}.`),
+      [(n * k - k) / (d * k - k), FRAC, "You subtracted from the top and bottom. Simplifying means dividing both."]); }
+  ]],
+  decimals: ["Decimals", [
+    () => { const a = R(11, 999) / 10, b = R(11, 999) / 100; return W(num(`${a} + ${b}`, a + b, "Line up the decimal points."),
+      [(Math.round(a * 10) + Math.round(b * 100)) / 100, PLACE, "The decimal points were not lined up: you lined up the last digits."], [a - b, OP, "You subtracted instead of adding."]); },
+    () => { const a = R(500, 999) / 10, b = R(11, 4999) / 100; return W(num(`${a} − ${b}`, a - b, "Line up the decimal points."),
+      [(Math.round(a * 10) - Math.round(b * 100)) / 100, PLACE, "The decimal points were not lined up: you lined up the last digits."], [a + b, OP, "You added instead of subtracting."]); },
+    () => { const a = R(2, 99), b = R(2, 99); return W(num(`${a / 10} × ${b / 10}`, a * b / 100, `${a} × ${b} = ${a * b}, then move 2 decimal places.`),
+      [a / 10 + b / 10, OP, "You added instead of multiplying."]); },
+    () => { const b = R(2, 9), c = R(2, 99) / 10; return W(num(`${clean(b * c)} ÷ ${b}`, c, `${b} × ${c} = ${clean(b * c)}.`),
+      [b * c * b, OP, "You multiplied instead of dividing."], [b * c - b, OP, "You subtracted instead of dividing."]); },
+    () => { const [n, d] = pick([[1, 2], [1, 4], [3, 4], [1, 5], [2, 5], [3, 5], [1, 8], [3, 8], [5, 8], [7, 20], [9, 25], [3, 50]]); return W(num(`Write ${F(n, d)} as a decimal`, n / d, `${n} ÷ ${d} = ${n / d}.`, { dec: true }),
+      [d / n, FRAC, "You divided the bottom by the top. It is top ÷ bottom."], [+(n + "." + d), RULE, "You wrote the two numbers around a decimal point. A fraction bar means divide."]); }
+  ]],
+  percent: ["Percentages", [
+    () => { const p = pick([5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 80]), n = R(2, 40) * 20; return W(num(`What is ${p}% of ${n}?`, p * n / 100, `${p / 100} × ${n}.`),
+      [p * n, PLACE, "You multiplied by the percent but did not divide by 100."], [n / p, OP, "You divided by the percent. Multiply by it, then divide by 100."], [n - p * n / 100, STEP, `You found what is left after taking away ${p}%.`]); },
+    () => { const p = R(1, 19) * 5, n = R(1, 20) * 20, part = clean(p * n / 100); return W(num(`${part} is what percent of ${n}?`, p, `${part} ÷ ${n} × 100.`),
+      [part / n, STEP, "You found the decimal but did not multiply by 100."], [n / part * 100, RULE, "Your fraction is upside down. It is part ÷ whole."], [part * n / 100, OP, `You took ${part}% of ${n}. The question asks what percent ${part} is.`]); },
+    () => { const p = R(1, 9) * 5, n = R(2, 30) * 20, up = Math.random() < .5, s = up ? 1 : -1; return W(num(`${up ? "Increase" : "Decrease"} ${n} by ${p}%`, n * (100 + s * p) / 100, `${n} × ${(100 + s * p) / 100}.`),
+      [n * p / 100, STEP, `You found ${p}% of ${n} but did not ${up ? "add it on" : "take it away"}.`], [n * (100 - s * p) / 100, OP, `You went the wrong way: the question says ${up ? "increase" : "decrease"}.`], [n + s * p, RULE, `You changed ${n} by ${p}, not by ${p} percent.`]); },
+    () => { const p = R(1, 99); return W(num(`Write ${p}% as a decimal`, p / 100, "Divide by 100.", { dec: true }),
+      [p, STEP, "You removed the % sign but did not divide by 100."]); },
+    () => { const p = pick([10, 20, 25, 40, 50]), o = R(2, 30) * 20, sale = o * (100 - p) / 100; return W(num(`After a ${p}% discount, the price is ${sale}. What was the original price?`, o, `Divide by ${(100 - p) / 100}.`),
+      [sale * (100 + p) / 100, RULE, `You added ${p}% of the sale price. The discount was ${p}% of the original, so divide instead.`], [sale * (100 - p) / 100, OP, "You took the discount off a second time."], [sale + p, RULE, `You added ${p} as an amount, not a percent.`]); }
+  ]],
+  ratios: ["Ratios & Proportions", [
+    () => { let a, b; do { a = R(1, 9); b = R(2, 9); } while (gcd(a, b) !== 1); const k = R(2, 9); return W(ratio(`Simplify ${a * k} : ${b * k}`, a, b, `Divide both by ${k}.`),
+      [[b, a], RULE, "The two sides are the wrong way round. Order matters in a ratio."], [[a * k - k, b * k - k], OP, "You subtracted from both sides. Divide both instead."]); },
+    () => { const a = R(2, 9), b = R(2, 9), k = R(2, 12); return W(num(`Solve for x:<br>${F(a, b)} = ${F("x", b * k)}`, a * k, `The bottom was multiplied by ${k}, so x = ${a} × ${k}.`),
+      [a + b * k - b, OP, "You added the same amount to top and bottom. Proportions scale by multiplying."], [b * k * b / a, RULE, "You cross-multiplied the wrong pair."], [a * b * k, STEP, `You cross-multiplied but did not divide by ${b}.`]); },
+    () => { const a = R(1, 7), b = R(2, 8), k = R(3, 12); return W(num(`Split ${(a + b) * k} in the ratio ${a} : ${b}. What is the first share?`, a * k, `${a + b} parts, each ${k}. First share: ${a} × ${k}.`),
+      [b * k, STEP, "That is the second share. The question asks for the first."], [k, STEP, `You found one part but did not multiply by ${a}.`], [(a + b) * k / a, RULE, `You divided by ${a}. Divide by the total number of parts, ${a + b}.`]); },
+    () => { const n = R(2, 9), each = R(3, 25), m = R(10, 20); return W(num(`${n} notebooks cost ${n * each}. How much do ${m} cost?`, m * each, `One costs ${each}; ${m} × ${each}.`),
+      [each, STEP, `You found the price of one but did not multiply by ${m}.`], [n * each + m - n, OP, "You added the difference. Find the price of one, then multiply."], [n * each * m, STEP, `You multiplied by ${m} but did not divide by ${n}.`]); },
+    () => { const w = R(2, 8), d = R(2, 6), k = R(2, 4); return W(num(`${w * k} workers finish a job in ${d} days. At the same rate, how many days do ${w} workers need?`, d * k, `Inverse proportion: ${w * k} × ${d} ÷ ${w}.`),
+      [d / k, RULE, "You used direct proportion. Fewer workers need more days."], [w * k * d, STEP, `You found the total worker-days but did not divide by ${w}.`]); }
+  ]],
+  exponents: ["Exponents & Roots", [
+    () => { const b = R(2, 9), e = b > 5 ? R(2, 3) : R(2, 5); return W(num(`${b}<sup>${e}</sup>`, b ** e, `Multiply ${b} by itself ${e} times.`),
+      [b * e, RULE, `You did ${b} × ${e}. The exponent says how many ${b}s to multiply together.`], [e ** b, RULE, "You swapped the base and the exponent."], [b ** (e - 1), SLIP, "You used one factor too few."], [b ** (e + 1), SLIP, "You used one factor too many."]); },
+    () => { const n = R(2, 25); return W(num(`√${n * n}`, n, `${n} × ${n} = ${n * n}.`),
+      [n * n / 2, RULE, "You halved the number. A square root is the number that times itself gives it."], [n ** 4, RULE, "You squared instead of taking the square root."]); },
+    () => { const n = R(2, 10); return W(num(`∛${n ** 3}`, n, `${n}³ = ${n ** 3}.`),
+      [n ** 3 / 3, RULE, "You divided by 3. A cube root is the number used 3 times as a factor."], [Math.sqrt(n ** 3), RULE, "You took the square root, not the cube root."]); },
+    () => { const b = R(2, 9), m = R(2, 9), n = R(2, 9); return W(num(`${b}<sup>${m}</sup> × ${b}<sup>${n}</sup> = ${b}<sup>x</sup>. Find x.`, m + n, "Same base: add the exponents."),
+      [m * n, RULE, "You multiplied the exponents. That is the rule for a power of a power."], [Math.abs(m - n), RULE, "You subtracted the exponents. That is the rule for dividing."]); },
+    () => { const b = R(2, 9), e = R(1, 3); return W(frac(`Write ${b}<sup>−${e}</sup> as a fraction`, 1, b ** e, `a<sup>−n</sup> = 1 / a<sup>n</sup>.`),
+      [-(b ** e), SIGN, "A negative exponent does not make the number negative. It means 1 over the power."], [-b * e, RULE, "You multiplied the base by the exponent."], [b ** e, RULE, "You dropped the negative sign on the exponent, so it was not flipped."], [1 / (b * e), RULE, "You flipped correctly but multiplied base × exponent."]); },
+    () => { const k = R(2, 9), r = pick([2, 3, 5, 6, 7, 10, 11]); return W({ q: `Simplify √${k * k * r}`, type: "rad", a: [k, r], sol: `√(${k * k} × ${r}) = ${k}√${r}.`, show: k + "√" + r, hint: "Like 5√2 (or 5r2)" },
+      [[k * k, r], RULE, `You took ${k * k} outside without taking its square root.`], [[r, k], RULE, "The outside and inside numbers are swapped."]); }
+  ]],
+  prealgebra: ["Pre-Algebra", [
+    () => { const a = NZ(-20, 20), b = NZ(-20, 20), c = NZ(-9, 9); return W(num(`${M(a)} + ${P(b)} × ${P(c)}`, a + b * c, `Multiply first: ${M(a)} + ${P(b * c)}.`),
+      [(a + b) * c, ORDER, "You added before multiplying."], [a - b * c, SIGN, "The sign of the product is wrong. Same signs give positive, different signs give negative."]); },
+    () => { const x = NZ(-12, 12), a = NZ(-20, 20); return E(W(roots(`Solve: x${S(a)} = ${M(x + a)}`, [x], "Do the opposite operation on both sides."),
+      [[x + 2 * a], OP, "You did the same operation again. To undo it, do the opposite."]), v => [v + a, x + a]); },
+    () => { const x = NZ(-12, 12), a = R(2, 12); return E(W(roots(`Solve: ${a}x = ${M(a * x)}`, [x], `Divide both sides by ${a}.`),
+      [[a * x - a], OP, `You subtracted ${a}. It multiplies x, so divide.`], [[a * x * a], OP, `You multiplied by ${a} instead of dividing.`]), v => [a * v, a * x]); },
+    () => { const x = NZ(-10, 10), a = R(2, 9), b = NZ(-15, 15), c = a * x + b; return E(W(roots(`Solve: ${a}x${S(b)} = ${M(c)}`, [x], `Move ${M(b)} over, then divide by ${a}.`),
+      [[(c + b) / a], SIGN, `When ${M(b)} moved across, its sign did not change.`], [[c - b], STEP, `You moved ${M(b)} but did not divide by ${a}.`], [[c / a - b], ORDER, `You divided by ${a} before dealing with ${M(b)}, and only divided one term.`]), v => [a * v + b, c]); },
+    () => { const x = NZ(-9, 9), a = NZ(-6, 6), b = NZ(-9, 9); return W(num(`If x = ${M(x)}, find ${T(a, "x<sup>2</sup>")}${S(b)}`, a * x * x + b, `${M(a)} × ${x * x}${S(b)}.`),
+      [(a * x) ** 2 + b, ORDER, "You squared the coefficient too. Only x is squared."], [-a * x * x + b, SIGN, "Check the sign of the squared term. A negative number squared is positive."], [2 * a * x + b, RULE, "You doubled x instead of squaring it."]); },
+    () => { const g = R(2, 12); let a, b; do { a = R(2, 9); b = R(2, 9); } while (a === b || gcd(a, b) !== 1); const lcm = Math.random() < .5; return W(num(`Find the ${lcm ? "LCM" : "GCF"} of ${g * a} and ${g * b}`, lcm ? g * a * b : g, lcm ? `GCF is ${g}; LCM = ${g * a} × ${g * b} ÷ ${g}.` : `The largest number dividing both is ${g}.`),
+      [lcm ? g : g * a * b, RULE, `You found the ${lcm ? "GCF" : "LCM"}, not the ${lcm ? "LCM" : "GCF"}.`], [lcm ? g * a * g * b : NaN, STEP, "You multiplied the two numbers. That is a common multiple, but not the lowest."], [!lcm && g % 2 === 0 ? g / 2 : NaN, STEP, "That divides both, but it is not the greatest one."]); }
+  ]],
+  algebra1: ["Algebra 1", [
+    () => { const x = NZ(-10, 10); let a, c; do { a = NZ(-9, 9); c = NZ(-9, 9); } while (a === c); const b = NZ(-15, 15), d = (a - c) * x + b; return E(W(roots(`Solve: ${T(a, "x")}${S(b)} = ${T(c, "x")}${S(d)}`, [x], `Collect x terms: ${T(a - c, "x")} = ${M(d - b)}.`),
+      [[(d - b) / (a + c)], SIGN, "When the x term moved across, its sign did not change."], [[(d + b) / (a - c)], SIGN, "When the constant moved across, its sign did not change."], [[d - b], STEP, "You collected the terms but did not divide by the x coefficient."]), v => [a * v + b, c * v + d]); },
+    () => { const x1 = R(-9, 9), y1 = R(-9, 9), run = NZ(-6, 6), rise = NZ(-9, 9); return W(num(`Slope of the line through (${M(x1)}, ${M(y1)}) and (${M(x1 + run)}, ${M(y1 + rise)})`, rise / run, `(y₂ − y₁) / (x₂ − x₁) = ${F(M(rise), M(run))}.`, { show: fracText(red(rise, run)), hint: "Fractions are fine, like -3/4" }),
+      [run / rise, RULE, "You did change in x over change in y. Slope is y over x."], [(2 * y1 + rise) / (2 * x1 + run), SIGN, "You added the coordinates. Slope uses differences."], [rise, STEP, "You found the change in y but did not divide by the change in x."]); },
+    () => { const x = R(-8, 8), y = R(-8, 8); return W(pair(`Solve the system:<br>x + y = ${M(x + y)}<br>x − y = ${M(x - y)}`, x, y, `Add the equations: 2x = ${M(2 * x)}.`),
+      [[y, x], RULE, "x and y are swapped."], [[2 * x, 2 * y], STEP, "You added and subtracted the equations but did not divide by 2."], [[x + y, x - y], RULE, "You copied the right-hand sides. They are not the values of x and y."]); },
+    () => { const p = NZ(-9, 9); let q; do q = NZ(-9, 9); while (q === p || q === -p); const b = -(p + q), c = p * q; return E(W(roots(`Solve: x<sup>2</sup>${ST(b, "x")}${S(c)} = 0`, [p, q], `Factor: (x${S(-p)})(x${S(-q)}) = 0.`),
+      [[-p, -q], SIGN, "Those are the numbers inside the brackets. The solutions have the opposite signs."]), v => [v * v + b * v + c, 0]); },
+    () => { const x = NZ(-10, 10), a = R(2, 9), b = NZ(-9, 9), c = a * (x + b); return E(W(roots(`Solve: ${a}(x${S(b)}) = ${M(c)}`, [x], `Divide by ${a}, then solve x${S(b)} = ${M(x + b)}.`),
+      [[(c - b) / a], RULE, `When expanding, ${a} must multiply both terms inside the brackets.`], [[c / a + b], SIGN, `When ${M(b)} moved across, its sign did not change.`], [[c / a], STEP, `You divided by ${a} but did not deal with ${M(b)}.`]), v => [a * (v + b), c]); }
+  ]],
+  algebra2: ["Algebra 2", [
+    () => { let a, p, q; do { a = R(2, 4); p = NZ(-7, 7); q = NZ(-7, 7); } while (p === q || p === -q); const b = -a * (p + q), c = a * p * q; return E(W(roots(`Solve: ${a}x<sup>2</sup>${ST(b, "x")}${S(c)} = 0`, [p, q], `Factor: ${a}(x${S(-p)})(x${S(-q)}) = 0.`),
+      [[-p, -q], SIGN, "The signs are flipped. A factor (x − r) gives x = r."], [[a * p, a * q], STEP, `You did not divide by ${a} (the 2a in the quadratic formula).`]), v => [a * v * v + b * v + c, 0]); },
+    () => { const b = pick([2, 3, 4, 5, 10]), e = R(2, b > 3 ? 3 : 5); return W(num(`log<sub>${b}</sub>(${b ** e})`, e, `${b}<sup>${e}</sup> = ${b ** e}.`),
+      [b ** e / b, RULE, "You divided by the base. A log asks which power of the base gives the number."], [b ** e - b, RULE, "A log is an exponent, not a subtraction."]); },
+    () => { const b = R(2, 5), x = R(1, 4), s = NZ(-3, 3), v = x + s >= 0 ? x : -s; return W(roots(`Solve: ${b}<sup>x${S(s)}</sup> = ${b ** Math.max(x + s, 0)}`, [v], `Match the exponents.`),
+      [[v + s], STEP, `That is the whole exponent. You still need to solve x${S(s)} for x.`], [[v + 2 * s], SIGN, `When ${M(s)} moved across, its sign did not change.`]); },
+    () => { const a = R(2, 5), b = NZ(-9, 9), c = R(2, 4), d = NZ(-9, 9), x = R(-5, 5), g = c * x + d, f = a * x + b; return W(num(`f(x) = ${a}x${S(b)}<br>g(x) = ${c}x${S(d)}<br>Find f(g(${M(x)}))`, a * g + b, `g(${M(x)}) = ${M(g)}, then f(${M(g)}).`),
+      [c * f + d, ORDER, "You found g(f(x)). Work from the inside out: g first, then f."], [f * g, OP, "You multiplied f and g. f(g(x)) means put g into f."], [g, STEP, "You found g but did not put it into f."], [f + g, OP, "You added f and g."]); },
+    () => { const a = NZ(-6, 6), b = NZ(-6, 6), c = NZ(-6, 6), d = NZ(-6, 6), real = Math.random() < .5; return W(num(`(${M(a)}${ST(b, "i")})(${M(c)}${ST(d, "i")})<br>What is the ${real ? "real part" : "coefficient of i"}?`, real ? a * c - b * d : a * d + b * c, "Expand and use i² = −1."),
+      [real ? a * c + b * d : NaN, SIGN, "You treated i² as +1. It is −1."], [real ? a * c : NaN, STEP, "You left out the i × i term, which is also real."], [real ? a * d + b * c : a * c - b * d, RULE, `You gave the ${real ? "coefficient of i" : "real part"} instead.`]); },
+    () => { const a = R(-10, 20), d = NZ(-8, 9), n = R(8, 25); return W(num(`Arithmetic sequence: first term ${M(a)}, common difference ${M(d)}. Find term ${n}.`, a + (n - 1) * d, `a + (n − 1)d = ${M(a)} + ${n - 1} × ${P(d)}.`),
+      [a + n * d, RULE, `You used n instead of n − 1. There are only ${n - 1} steps from term 1 to term ${n}.`], [(n - 1) * d, STEP, "You did not add the first term."], [a + d, RULE, "That is only the second term."]); },
+    () => { const k = NZ(-12, 12), m = R(2, 12); return W(roots(`Solve: |x${S(-k)}| = ${m}`, [k + m, k - m], `x${S(-k)} = ±${m}.`),
+      [[-k + m, -k - m], SIGN, "The number inside moved across without changing sign."], [[m, -m], STEP, "You solved |x| but did not undo the number inside the bars."]); }
+  ]],
+  geometry: ["Basic Geometry", [
+    () => { const w = R(3, 25), h = R(3, 25), area = Math.random() < .5; return W(num(`Rectangle ${w} by ${h}. Find the ${area ? "area" : "perimeter"}.`, area ? w * h : 2 * (w + h), area ? `${w} × ${h}.` : `2 × (${w} + ${h}).`),
+      [area ? 2 * (w + h) : w * h, RULE, `You found the ${area ? "perimeter" : "area"} instead of the ${area ? "area" : "perimeter"}.`], [w + h, STEP, area ? "You added the sides. Area multiplies them." : "You added only two sides. There are four."]); },
+    () => { const b = R(2, 20) * 2, h = R(3, 20); return W(num(`Triangle with base ${b} and height ${h}. Find the area.`, b * h / 2, `½ × ${b} × ${h}.`),
+      [b * h, RULE, "You forgot the ½ in the triangle area formula."], [b + h, OP, "You added base and height instead of multiplying."]); },
+    () => { const a = R(20, 100), b = R(20, 70); return W(num(`Two angles of a triangle are ${a}° and ${b}°. Find the third.`, 180 - a - b, `180 − ${a} − ${b}.`),
+      [a + b, STEP, "You added the two angles but did not subtract from 180."], [360 - a - b, RULE, "You used 360°. A triangle's angles total 180°."]); },
+    () => { const r = R(2, 15), area = Math.random() < .5; return W(num(`Circle with radius ${r}. Find the ${area ? "area" : "circumference"}.<br>Use π = 3.14`, area ? 3.14 * r * r : 6.28 * r, area ? `3.14 × ${r}².` : `2 × 3.14 × ${r}.`),
+      [area ? 6.28 * r : 3.14 * r * r, RULE, `You used the ${area ? "circumference" : "area"} formula.`], [area ? 3.14 * 4 * r * r : NaN, RULE, "You used the diameter where the radius belongs."], [3.14 * r, RULE, area ? "You did not square the radius." : "You left out the 2 in 2πr."], [area ? r * r : 2 * r, STEP, "You left out π."]); },
+    () => { const [a, b, c] = pick([[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25]]), k = R(1, 4), hyp = Math.random() < .6, A = a * k, B = b * k, C = c * k; return W(num(hyp ? `Right triangle with legs ${A} and ${B}. Find the hypotenuse.` : `Right triangle with hypotenuse ${C} and one leg ${A}. Find the other leg.`, hyp ? C : B, "Pythagorean theorem: a² + b² = c²."),
+      [hyp ? A + B : C - A, RULE, "You used the sides without squaring them."], [hyp ? C * C : B * B, STEP, "You found the square but did not take the square root."], [hyp ? NaN : Math.sqrt(C * C + A * A), SIGN, "You added the squares. For a missing leg, subtract them."]); },
+    () => { const l = R(2, 15), w = R(2, 12), h = R(2, 12); return W(num(`Volume of a box ${l} × ${w} × ${h}`, l * w * h, "V = length × width × height."),
+      [l * w, STEP, "You found the base area but did not multiply by the height."], [2 * (l * w + l * h + w * h), RULE, "You found the surface area, not the volume."], [l + w + h, OP, "You added the sides instead of multiplying."]); }
+  ]]
+};
+
+const SHEET = {
+  arithmetic: ["Order: parentheses, exponents, × and ÷ (left to right), + and − (left to right)."],
+  fractions: [`${F("a", "b")} + ${F("c", "d")} = ${F("ad + bc", "bd")}`, `${F("a", "b")} × ${F("c", "d")} = ${F("ac", "bd")}`, `${F("a", "b")} ÷ ${F("c", "d")} = ${F("ad", "bc")}`],
+  decimals: ["Adding and subtracting: line up the decimal points.", "Multiplying: total decimal places = sum of both numbers' places."],
+  percent: [`Percent = ${F("part", "whole")} × 100`, "New value = old × (1 ± rate)"],
+  ratios: [`If ${F("a", "b")} = ${F("c", "d")} then ad = bc`, "Inverse proportion: x₁y₁ = x₂y₂"],
+  exponents: ["a<sup>m</sup> × a<sup>n</sup> = a<sup>m+n</sup>", "a<sup>m</sup> ÷ a<sup>n</sup> = a<sup>m−n</sup>", "(a<sup>m</sup>)<sup>n</sup> = a<sup>mn</sup>", "a<sup>0</sup> = 1 (a ≠ 0),  a<sup>−n</sup> = 1/a<sup>n</sup>", "√(ab) = √a × √b"],
+  prealgebra: ["Same signs give a positive product; different signs give a negative.", "GCF × LCM = a × b"],
+  algebra1: [`Slope m = ${F("y₂ − y₁", "x₂ − x₁")}`, "y = mx + b", "x² + (p+q)x + pq = (x+p)(x+q)", "a² − b² = (a−b)(a+b)"],
+  algebra2: [`x = ${F("−b ± √(b² − 4ac)", "2a")}`, "log<sub>b</sub>(x) = y means b<sup>y</sup> = x", "i² = −1", "Arithmetic term: a + (n−1)d", "|x| = m means x = ±m"],
+  geometry: ["Rectangle: A = lw, P = 2(l+w)", "Triangle: A = ½bh, angles total 180°", "Circle: A = πr², C = 2πr", "Pythagorean: a² + b² = c²", "Box: V = lwh"]
+};
+
+/* ---------- answer checking ---------- */
+function parseNum(s) {
+  s = s.trim().replace(/−/g, "-").replace(/^[a-z]\s*=\s*/i, "").replace(/[%$°]/g, "").trim();
+  if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, "");
+  let m = s.match(/^(-?)\s*(\d+)\s+(\d+)\s*\/\s*(\d+)$/);
+  if (m) return +m[4] ? (m[1] ? -1 : 1) * (+m[2] + m[3] / m[4]) : null;
+  s = s.replace(/\s+/g, "");
+  m = s.match(/^(-?(?:\d+\.?\d*|\.\d+))(?:\/(-?(?:\d+\.?\d*|\.\d+)))?$/);
+  if (!m) return null;
+  if (m[2] === undefined) return +m[1];
+  return +m[2] ? m[1] / m[2] : null;
+}
+const same = (a, b) => Math.abs(a - b) < 1e-6;
+
+/* returns true, false, or null when the input cannot be read */
+function check(item, text) {
+  const s = text.trim().replace(/−/g, "-");
+  if (!s) return null;
+  if (item.type === "num") {
+    if (item.dec && s.includes("/")) return null;
+    const v = parseNum(s);
+    return v === null ? null : same(v, item.a);
+  }
+  if (item.type === "simp") {
+    const m = s.replace(/\s+/g, "").match(/^(-?\d+)(?:\/(-?\d+))?$/);
+    if (!m) return null;
+    const n = +m[1], d = m[2] === undefined ? 1 : +m[2];
+    if (!d) return null;
+    return n * item.a[1] === d * item.a[0] && Math.abs(d) === item.a[1];
+  }
+  if (item.type === "ratio") {
+    const m = s.replace(/\s+/g, "").match(/^(\d+):(\d+)$/);
+    return m ? +m[1] === item.a[0] && +m[2] === item.a[1] : null;
+  }
+  if (item.type === "rad") {
+    const m = s.toLowerCase().replace(/[\s*()]/g, "").match(/^(\d+)(?:√|sqrt|r)(\d+)$/);
+    return m ? +m[1] === item.a[0] && +m[2] === item.a[1] : null;
+  }
+  const parts = s.replace(/[()]/g, "").split(/\s*(?:,|;|\band\b|\bor\b)\s*/i).filter(x => x !== "").map(parseNum);
+  if (parts.some(v => v === null)) return null;
+  if (item.type === "pair") return parts.length === 2 ? same(parts[0], item.a[0]) && same(parts[1], item.a[1]) : null;
+  return parts.length === item.a.length && item.a.every(a => parts.some(v => same(v, a)));
+}
+
+/* ---------- weakness analysis ---------- */
+const list = text => text.replace(/−/g, "-").replace(/[()]/g, "").split(/\s*(?:,|;|\band\b|\bor\b)\s*/i).filter(x => x !== "").map(parseNum);
+const two = (text, re) => { const m = text.toLowerCase().replace(/[\s*()]/g, "").match(re); return m ? [+m[1], +m[2]] : null; };
+const sameList = (a, b) => a.length === b.length && b.every(y => a.some(x => same(x, y)));
+const tidy = n => M(Math.round(n * 1000) / 1000);
+
+/* returns [kind, explanation] for a wrong answer */
+function diagnose(it, text) {
+  const unsure = extra => ["Unclear", "This doesn't match a common slip, so I can't tell how you got it. " + extra];
+  if (it.type === "ratio" || it.type === "rad") {
+    const g = two(text, it.type === "ratio" ? /^(\d+):(\d+)$/ : /^(\d+)(?:√|sqrt|r)(\d+)$/);
+    if (!g) return unsure("The answer was not in the expected form.");
+    if (it.type === "ratio" && g[0] * it.a[1] === g[1] * it.a[0]) return [FORM, "Your ratio is equal to the answer but not in simplest form."];
+    if (it.type === "rad" && same(g[0] * Math.sqrt(g[1]), it.a[0] * Math.sqrt(it.a[1]))) return [FORM, `Your value is right, but there is still a square number inside the root.`];
+    const hit = it.m.find(x => x[0][0] === g[0] && x[0][1] === g[1]);
+    return hit ? [hit[1], hit[2]] : unsure(it.type === "ratio" ? "Divide both sides by their greatest common factor." : "Look for the largest square number that divides the number under the root.");
+  }
+  if (it.type === "set" || it.type === "pair") {
+    const v = list(text);
+    if (!v.length || v.some(x => x === null)) return unsure("I could not read numbers in that answer.");
+    const hit = it.m.find(x => it.type === "pair" ? v.length === 2 && same(v[0], x[0][0]) && same(v[1], x[0][1]) : sameList(v, x[0]));
+    if (hit) return [hit[1], hit[2]];
+    if (it.type === "set" && it.a.length > 1) {
+      const good = v.filter(x => it.a.some(y => same(x, y)));
+      if (good.length && v.length < it.a.length) return [STEP, "That is one solution. There are two."];
+      if (good.length) return [SLIP, `${tidy(good[0])} is right, but the other value is not. Check the second factor or the second sign.`];
+    }
+    if (it.type === "set" && v.length === 1 && it.a.length === 1 && same(v[0], -it.a[0])) return [SIGN, "Right size, wrong sign."];
+    if (it.t) { const [l, r] = it.t(v[0]); return unsure(`Test it: putting x = ${tidy(v[0])} back in gives ${tidy(l)} on the left and ${tidy(r)} on the right, so they don't match.`); }
+    return unsure("Put your values back into the question to check them.");
+  }
+  const v = parseNum(text);
+  if (v === null) return unsure("I could not read a number in that answer.");
+  const a = it.type === "simp" ? it.a[0] / it.a[1] : it.a;
+  if (it.type === "simp" && same(v, a)) return [FORM, "Your value is right, but it is not in lowest terms."];
+  const hit = it.m.find(x => Number.isFinite(x[0]) && same(v, x[0]));
+  if (hit) return [hit[1], hit[2]];
+  if (same(v, -a)) return [SIGN, "Right size, wrong sign."];
+  if (a && v && [10, 100, 1000].some(p => same(v, a * p) || same(v * p, a))) return [PLACE, "The digits are right but the decimal point or a zero is in the wrong place."];
+  if (a && v && same(v * a, 1)) return [FRAC, "Your answer is upside down."];
+  const digits = x => String(Math.abs(clean(x))), x = digits(v), y = digits(a);
+  if (x !== y && x.split("").sort().join() === y.split("").sort().join()) return [SLIP, "The right digits in the wrong order. It was probably a copying slip."];
+  const gap = Math.abs(clean(v - a));
+  if ([1, 2].includes(gap)) return [SLIP, `You were off by ${gap}. Your method was probably right, with a small counting slip.`];
+  if ([10, 100, 1000].includes(gap)) return [SLIP, `You were off by exactly ${gap}. Check carrying or borrowing.`];
+  if (x.length === y.length && x.split("").filter((c, i) => c !== y[i]).length === 1 && x.length > 1) return [SLIP, "Only one digit is wrong, so the method was probably right. Recheck that column."];
+  return unsure(`Your answer is ${tidy(Math.abs(v - a))} too ${v > a ? "high" : "low"}. Write your steps in the Text box and I can check the sums.`);
+}
+
+/* check sums written in the Text box during this question */
+function value(side) {
+  const e = side.replace(/(\d),(?=\d{3})/g, "$1").replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-").replace(/²/g, "**2").replace(/³/g, "**3").replace(/\^/g, "**").trim();
+  if (!/\d/.test(e) || !/^[\d\s.+\-*\/()]+$/.test(e)) return null;
+  try { const v = Function('"use strict";return (' + e + ')')(); return Number.isFinite(v) ? v : null; } catch (err) { return null; }
+}
+function checkWorking() {
+  const old = state.before, out = { wrong: [], checked: 0 };
+  $("typed").value.split("\n").filter(l => l.trim() && !old.includes(l)).forEach(line => {
+    const sides = line.split("=");
+    for (let i = 1; i < sides.length; i++) {
+      const l = value(sides[i - 1]), r = value(sides[i]);
+      if (l === null || r === null) continue;
+      out.checked++;
+      const places = (sides[i].trim().match(/^-?\d*\.(\d+)$/) || [])[1];
+      if (Math.abs(l - r) > (places ? 0.5 * 10 ** -places.length + 1e-9 : 1e-9)) out.wrong.push(`In “${line.trim()}”, ${sides[i - 1].trim()} is ${tidy(l)}, not ${sides[i].trim()}.`);
+    }
+  });
+  return out;
+}
+
+/* ---------- session ---------- */
+let cfg, state, tick;
+
+Object.entries(TOPICS).forEach(([k, [name]]) => {
+  $("topics").insertAdjacentHTML("beforeend", `<label><input type="checkbox" value="${k}" checked> ${name}</label>`);
+});
+const boxes = () => [...document.querySelectorAll("#topics input")];
+$("allBtn").onclick = () => boxes().forEach(c => c.checked = true);
+$("noneBtn").onclick = () => boxes().forEach(c => c.checked = false);
+$("mins").onfocus = () => document.querySelector("[value=total]").checked = true;
+$("secs").onfocus = () => document.querySelector("[value=each]").checked = true;
+
+function show(id) {
+  ["setup", "quiz", "results"].forEach(s => $(s).classList.toggle("hide", s !== id));
+  window.scrollTo(0, 0);
+}
+
+$("startBtn").onclick = () => {
+  const topics = boxes().filter(c => c.checked).map(c => c.value);
+  const timer = document.querySelector("[name=timer]:checked").value;
+  const mins = +$("mins").value, secs = +$("secs").value;
+  if (!topics.length) return $("setupMsg").textContent = "Pick at least one topic.";
+  if ((timer === "total" && !(mins > 0)) || (timer === "each" && !(secs > 0))) return $("setupMsg").textContent = "Enter a time above zero.";
+  $("setupMsg").textContent = "";
+  cfg = { topics, timer, mins, secs, len: document.querySelector("[name=len]:checked").value === "10" ? 10 : Infinity };
+  state = { n: 0, right: 0, done: 0, log: [], bag: [], seen: [], start: Date.now() };
+  state.end = state.start + mins * 60000;
+  show("quiz");
+  next();
+  clearInterval(tick);
+  tick = setInterval(clock, 200);
+  clock();
+};
+
+function nextTopic() {
+  if (!state.bag.length) state.bag = cfg.topics.map(t => [Math.random(), t]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  return state.bag.pop();
+}
+
+function next() {
+  if (state.n >= cfg.len) return finish();
+  const topic = nextTopic();
+  let item, tries = 0;
+  do item = pick(TOPICS[topic][1])(); while (state.seen.includes(item.q) && ++tries < 20);
+  state.seen.push(item.q);
+  if (state.seen.length > 100) state.seen.shift();
+  item.topic = topic;
+  state.item = item;
+  state.before = $("typed").value.split("\n");
+  state.answered = false;
+  state.n++;
+  state.qEnd = Date.now() + cfg.secs * 1000;
+  $("count").textContent = "Question " + state.n + (cfg.len === 10 ? " / 10" : "");
+  $("topicName").textContent = TOPICS[topic][0];
+  $("question").innerHTML = "<div>" + item.q + "</div>" + (item.hint ? `<div class="hint">${item.hint}</div>` : "");
+  $("answer").value = "";
+  $("answer").readOnly = false;
+  $("feedback").className = "hide";
+  $("answer").className = "";
+  $("submitBtn").textContent = "Check";
+  $("skipBtn").classList.remove("hide");
+  updateScore();
+  clock();
+  $("answer").focus({ preventScroll: true });
+}
+
+function updateScore() { $("score").textContent = "Score " + state.right + " / " + state.done; }
+
+const fmt = ms => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+
+function clock() {
+  const now = Date.now();
+  if (cfg.timer === "off") $("clock").textContent = "Time " + fmt(now - state.start);
+  else if (cfg.timer === "total") {
+    $("clock").textContent = "Left " + fmt(Math.ceil((state.end - now) / 1000) * 1000);
+    if (now >= state.end) finish();
+  } else if (!state.answered) {
+    $("clock").textContent = "Left " + fmt(Math.ceil((state.qEnd - now) / 1000) * 1000);
+    if (now >= state.qEnd) grade(false, $("answer").value || "(no answer)", "Time is up.");
+  }
+}
+
+function grade(ok, given, label, skipped) {
+  const it = state.item;
+  state.answered = true;
+  state.done++;
+  if (ok) state.right++;
+  let why = null, kind = null, sums = "";
+  if (!ok) {
+    const blank = skipped || given === "(no answer)";
+    const work = checkWorking();
+    if (!blank) [kind, why] = diagnose(it, given);
+    else kind = skipped ? "Skipped" : "Ran out of time";
+    if (work.wrong.length) sums = "<strong>In your working:</strong> " + work.wrong.map(esc).join("<br>");
+    else if (work.checked) sums = "The sums in your Text box are correct, so check how you set up the problem or copied the final answer.";
+    if (kind === "Unclear" && work.wrong.length) kind = SLIP;
+  }
+  const analysis = (why ? `<div class="why"><strong>What likely happened:</strong> ${why}</div>` : "") + (sums ? `<div class="why">${sums}</div>` : "");
+  state.log.push({ topic: it.topic, q: it.q, ok, given, show: it.show, sol: it.sol, kind, analysis });
+  $("feedback").innerHTML = `<strong>${ok ? "✓ " : "✗ "}${label || (ok ? "Correct." : "Incorrect.")}</strong>` +
+    (ok ? "" : `<div>Answer: ${it.show}</div>`) + `<div class="hint">${it.sol}</div>` + analysis;
+  $("feedback").className = $("answer").className = ok ? "ok" : "bad";
+  $("answer").readOnly = true;
+  $("submitBtn").textContent = state.n >= cfg.len ? "See results" : "Next";
+  $("skipBtn").classList.add("hide");
+  updateScore();
+}
+
+function submit() {
+  if (state.answered) return next();
+  const ok = check(state.item, $("answer").value);
+  if (ok === null) {
+    $("feedback").textContent = state.item.dec ? "Type a decimal, like 0.25." : "Check the format of your answer, then try again.";
+    $("feedback").classList.remove("hide");
+    return;
+  }
+  grade(ok, $("answer").value);
+}
+/* no native form submit: some previews block it */
+$("submitBtn").onclick = submit;
+$("answer").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); submit(); } };
+$("form").onsubmit = e => e.preventDefault();
+$("skipBtn").onclick = () => grade(false, "(skipped)", "Skipped.", true);
+$("endBtn").onclick = finish;
+$("againBtn").onclick = () => show("setup");
+
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+const ADVICE = {
+  "Signs": "Circle every negative sign, and flip the sign when a term crosses the = sign.",
+  "Order of operations": "Parentheses, exponents, then × ÷, then + −.",
+  "Wrong operation": "Underline what the question asks you to do before you start.",
+  "Fraction rules": "Add and subtract with a common denominator. To divide, flip the second fraction.",
+  "Place value": "Line up decimal points and estimate the size of the answer first.",
+  "Formula mix-up": "Write the formula down before putting numbers in (see Formulas).",
+  "Unfinished or extra step": "Reread the question and check that your answer is what it asked for.",
+  "Calculation slip": "Your method is mostly fine. Redo the sum once before pressing Check.",
+  "Simplifying": "Check for a common factor before you finish.",
+  "Skipped": "Try a first step even when unsure.",
+  "Ran out of time": "Practise these untimed first, then add the timer.",
+  "Unclear": "Type your steps in the Text box so the working can be checked."
+};
+function weakness(log) {
+  if (log.every(x => x.ok)) return "<h2>Weak spots</h2><p>None this session.</p>";
+  const topics = Object.keys(TOPICS).map(k => { const l = log.filter(x => x.topic === k); return { name: TOPICS[k][0], n: l.length, bad: l.filter(x => !x.ok).length }; })
+    .filter(t => t.bad).sort((a, b) => b.bad / b.n - a.bad / a.n || b.bad - a.bad).slice(0, 3);
+  const kinds = {};
+  log.filter(x => !x.ok).forEach(x => kinds[x.kind] = (kinds[x.kind] || 0) + 1);
+  return "<h2>Weak spots</h2><p><strong>Topics to practise:</strong> " + topics.map(t => `${t.name} (${t.bad} of ${t.n} missed)`).join(", ") + "</p><ul>" +
+    Object.entries(kinds).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<li><strong>${k === "Unclear" ? "Cause unclear" : k} × ${n}.</strong> ${ADVICE[k]}</li>`).join("") + "</ul>";
+}
+
+function finish() {
+  clearInterval(tick);
+  const { right, done, log } = state;
+  const until = cfg.timer === "total" ? Math.min(Date.now(), state.end) : Date.now();
+  let h = `<p>Score: <strong>${right} / ${done}</strong>${done ? " (" + Math.round(100 * right / done) + "%)" : ""}<br>Time: ${fmt(until - state.start)}</p>`;
+  if (done) {
+    h += "<table><tr><th>Topic</th><th>Correct</th></tr>";
+    Object.keys(TOPICS).forEach(k => {
+      const l = log.filter(x => x.topic === k);
+      if (l.length) h += `<tr><td>${TOPICS[k][0]}</td><td>${l.filter(x => x.ok).length} / ${l.length}</td></tr>`;
+    });
+    h += "</table>";
+    const missed = log.filter(x => !x.ok);
+    h += weakness(log);
+    if (missed.length) h += "<h2>Review</h2>" + missed.map(x => `<div class="miss"><div>${x.q}</div><div class="bad">✗ Your answer: ${esc(x.given)}</div><div class="ok">✓ Correct answer: ${x.show}</div><div class="hint">${x.sol}</div>${x.analysis}</div>`).join("") + "<br>";
+  }
+  $("summary").innerHTML = h;
+  show("results");
+}
+
+/* ---------- symbol keys ---------- */
+function insert(el, text) {
+  if (el.readOnly) return;
+  el.setRangeText(text, el.selectionStart, el.selectionEnd, "end");
+  el.focus();
+  el.dispatchEvent(new Event("input"));
+}
+function keys(holder, list, target) {
+  list.forEach(k => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = k;
+    b.onpointerdown = e => e.preventDefault();
+    b.onclick = () => insert(target, k);
+    $(holder).appendChild(b);
+  });
+}
+const PART = "(√?\\([^()\\n]*\\)|[A-Za-z0-9.π²³√^°]+)";
+const FRACTION = new RegExp(PART + "[ \\t]*/[ \\t]*" + PART, "g");
+const bare = s => s[0] === "(" ? s.slice(1, -1) : s;
+function preview() { $("preview").innerHTML = esc($("typed").value).replace(FRACTION, (m, a, b) => F(bare(a), bare(b))); }
+$("typed").oninput = preview;
+
+keys("keys", ["−", "/", ".", ",", ":", "√"], $("answer"));
+keys("typeKeys", ["+", "−", "×", "÷", "/", "(", ")", "=", "√", "π", "²", "³", "^", "±", "≤", "≥", "°"], $("typed"));
+
+/* ---------- formula box ---------- */
+$("sheet").innerHTML = Object.entries(SHEET).map(([k, lines]) => `<h3>${TOPICS[k][0]}</h3>` + lines.map(l => `<p>${l}</p>`).join("")).join("");
+
+const canvas = $("canvas"), ctx = canvas.getContext("2d");
+let strokes = [], stroke = null, erasing = false;
+
+function draw(s) {
+  ctx.strokeStyle = s.erase ? "#fff" : "#000";
+  ctx.lineWidth = s.erase ? 22 : 2.5;
+  ctx.lineCap = ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(s.pts[0][0], s.pts[0][1]);
+  s.pts.forEach(p => ctx.lineTo(p[0], p[1]));
+  ctx.stroke();
+}
+function redraw() {
+  const w = canvas.clientWidth, h = canvas.clientHeight, r = window.devicePixelRatio || 1;
+  if (!w || !h) return;
+  canvas.width = w * r;
+  canvas.height = h * r;
+  ctx.setTransform(r, 0, 0, r, 0, 0);
+  strokes.forEach(draw);
+}
+const at = e => { const b = canvas.getBoundingClientRect(); return [e.clientX - b.left - 1, e.clientY - b.top - 1]; };
+canvas.onpointerdown = e => {
+  canvas.setPointerCapture(e.pointerId);
+  stroke = { erase: erasing, pts: [at(e)] };
+  strokes.push(stroke);
+  draw(stroke);
+};
+canvas.onpointermove = e => { if (stroke) { stroke.pts.push(at(e)); draw({ erase: stroke.erase, pts: stroke.pts.slice(-2) }); } };
+canvas.onpointerup = canvas.onpointercancel = () => stroke = null;
+window.addEventListener("resize", redraw);
+
+function tool(e) {
+  erasing = e;
+  $("penBtn").classList.toggle("on", !e);
+  $("eraseBtn").classList.toggle("on", e);
+}
+$("penBtn").onclick = () => tool(false);
+$("eraseBtn").onclick = () => tool(true);
+$("undoBtn").onclick = () => { strokes.pop(); redraw(); };
+$("clearDraw").onclick = () => { strokes = []; redraw(); };
+$("clearType").onclick = () => { $("typed").value = ""; preview(); };
+
+function toggleBox(open) {
+  $("box").classList.toggle("hide", !open);
+  $("boxBtn").classList.toggle("hide", open);
+  document.body.style.paddingBottom = open ? "60vh" : "0";
+  if (open) redraw();
+}
+$("boxBtn").onclick = () => toggleBox(true);
+$("closeBox").onclick = () => toggleBox(false);
+document.querySelectorAll("[data-pane]").forEach(b => b.onclick = () => {
+  document.querySelectorAll("[data-pane]").forEach(x => x.classList.toggle("on", x === b));
+  ["draw", "type", "ref"].forEach(p => $("pane-" + p).classList.toggle("hide", p !== b.dataset.pane));
+  if (b.dataset.pane === "draw") redraw();
+});
+</script>
+</body>
+</html>
